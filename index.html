@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>製造業人事核算系統 | 新擬物化版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Neumorphism Core Colors */
+            --bg-color: #e0e5ec;
+            --shadow-light: #ffffff;
+            --shadow-dark: #a3b1c6;
+            
+            /* Text Colors */
+            --text-main: #4b5563; /* Gray 600 */
+            --text-dark: #1f2937; /* Gray 800 */
+            --text-muted: #9ca3af; /* Gray 400 */
+            
+            /* Accent Colors for text/icons */
+            --accent-blue: #3b82f6;
+            --accent-rose: #f43f5e;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+        }
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+
+        /* Neumorphism Base Classes */
+        .neu-flat {
+            background: var(--bg-color);
+            box-shadow: 9px 9px 16px var(--shadow-dark), -9px -9px 16px var(--shadow-light);
+            border-radius: 24px;
+        }
+        
+        .neu-pressed {
+            background: var(--bg-color);
+            box-shadow: inset 6px 6px 10px 0 var(--shadow-dark), inset -6px -6px 10px 0 var(--shadow-light);
+            border-radius: 20px;
+        }
+
+        /* App Layout */
+        .app-container { max-width: 1024px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+        
+        /* Header */
+        .pro-header {
+            padding: 3rem 2rem;
+            text-align: center;
+            border-bottom: 2px solid transparent;
+        }
+        .header-title { color: var(--text-dark); font-weight: 900; letter-spacing: 0.05em; }
+
+        /* Tabs */
+        .tab-nav {
+            display: flex;
+            gap: 1.5rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+        }
+        .tab-nav::-webkit-scrollbar { display: none; }
+        
+        .tab-btn {
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            background: var(--bg-color);
+            border: none;
+            border-radius: 16px;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            box-shadow: 6px 6px 10px var(--shadow-dark), -6px -6px 10px var(--shadow-light);
+            cursor: pointer;
+        }
+        .tab-btn:hover { color: var(--accent-blue); }
+        .tab-btn.active {
+            color: var(--accent-blue);
+            box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+        }
+
+        /* Forms & Inputs */
+        .form-group { margin-bottom: 1.5rem; }
+        .form-label {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 0.75rem;
+            padding-left: 0.5rem;
+        }
+        .form-label span.optional { color: var(--text-muted); font-weight: 500; font-size: 0.8rem; }
+        
+        .neu-input {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            font-size: 1.05rem;
+            font-family: 'JetBrains Mono', 'Noto Sans TC', monospace;
+            font-weight: 600;
+            color: var(--text-dark);
+            background: var(--bg-color);
+            border: none;
+            border-radius: 16px;
+            box-shadow: inset 5px 5px 10px var(--shadow-dark), inset -5px -5px 10px var(--shadow-light);
+            transition: all 0.3s ease;
+        }
+        .neu-input:focus {
+            outline: none;
+            box-shadow: inset 8px 8px 12px var(--shadow-dark), inset -8px -8px 12px var(--shadow-light);
+            color: var(--accent-blue);
+        }
+        .neu-input[readonly] { opacity: 0.7; cursor: not-allowed; }
+
+        /* Alerts */
+        .neu-alert {
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            color: var(--text-main);
+        }
+        .alert-title { font-weight: 800; font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--accent-blue); }
+        .alert-body { font-size: 0.95rem; line-height: 1.6; font-weight: 500; }
+        .alert-highlight { font-weight: 800; color: var(--accent-rose); }
+
+        /* Results Panel */
+        .result-panel {
+            padding: 2.5rem;
+            margin-top: 2rem;
+        }
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 2rem; margin-bottom: 2rem; }
+        .stat-card {
+            padding: 1.5rem 1rem;
+            text-align: center;
+        }
+        .stat-label { font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem; letter-spacing: 0.05em; }
+        .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 1.75rem; font-weight: 800; color: var(--text-dark); }
+        
+        .final-box {
+            padding: 3rem 2rem;
+            text-align: center;
+            border-radius: 24px;
+            margin-top: 2rem;
+        }
+        .final-number { font-family: 'JetBrains Mono', monospace; font-size: 5rem; font-weight: 900; line-height: 1; color: var(--accent-blue); margin-bottom: 0.5rem; }
+        .final-unit { font-size: 1.75rem; font-weight: 700; color: var(--text-muted); margin-left: 0.5rem; }
+        .final-msg { font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-top: 1rem; }
+
+        /* Button */
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background: var(--bg-color);
+            color: var(--accent-blue);
+            font-weight: 800;
+            font-size: 1.05rem;
+            padding: 1rem 2.5rem;
+            border-radius: 16px;
+            border: none;
+            box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-action:hover { color: var(--text-dark); }
+        .btn-action:active {
+            box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+        }
+
+        /* Detail Rows */
+        .detail-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1.25rem 1.5rem; margin-bottom: 1.25rem;
+        }
+        .detail-label { font-size: 1.05rem; font-weight: 700; color: var(--text-dark); }
+        .detail-value { font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 800; color: var(--accent-blue); }
+
+        /* Labor Audit Components */
+        .step-badge {
+            display: inline-block; 
+            font-size: 0.9rem; font-weight: 800; color: var(--text-muted);
+            margin-bottom: 1rem; padding-left: 0.5rem;
+        }
+        
+        .audit-card {
+            padding: 2.5rem; text-align: center;
+        }
+        .audit-value { font-family: 'JetBrains Mono', monospace; font-size: 3rem; font-weight: 900; margin: 1rem 0; color: var(--text-dark); }
+        .status-pill { 
+            display: inline-block; padding: 0.5rem 1.5rem; border-radius: 12px; font-size: 1rem; font-weight: 800; 
+            background: var(--bg-color);
+            box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+        }
+        .status-pill.pass { color: var(--accent-emerald); }
+        .status-pill.fail { color: var(--accent-rose); box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light); }
+        
+        .footer { text-align: center; margin-top: 3rem; color: var(--text-muted); font-size: 0.95rem; font-weight: 700; padding-bottom: 2rem; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="neu-flat overflow-hidden">
+        <!-- Header -->
+        <div class="pro-header neu-flat m-6">
+            <h1 class="text-3xl md:text-4xl header-title mb-3">人事核算系統</h1>
+            <p id="header-subtitle" class="text-lg font-bold text-gray-500">國內提高承接 5% 模組</p>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="tab-nav">
+            <button onclick="switchTab('tab5')" id="btn-tab5" class="tab-btn active">提高承接 5%</button>
+            <button onclick="switchTab('tabWage')" id="btn-tabWage" class="tab-btn">製造業加薪案</button>
+            <button onclick="switchTab('tabFirst')" id="btn-tabFirst" class="tab-btn">製造業初招函</button>
+            <button onclick="switchTab('tabTech')" id="btn-tabTech" class="tab-btn">外國技術人力</button>
+            <button onclick="switchTab('tabLabor')" id="btn-tabLabor" class="tab-btn">勞保人數查核</button>
+        </nav>
+
+        <!-- Tab 1: 國內提高承接 5% -->
+        <div id="content-tab5" class="tab-content p-6 md:p-10">
+            <div class="neu-pressed neu-alert">
+                <div class="alert-title">作業規範提示</div>
+                <div class="alert-body">
+                    本專案不可跨工種、僅限製造業雇主、不能自轉自接、免接受定期查核。<br>
+                    <span class="alert-highlight">※ 需留意逃跑比例過高會扣除名額及減班工時。</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                <div class="md:col-span-2 form-group">
+                    <label class="form-label">雇主名稱 <span class="optional">(選填，用於報表)</span></label>
+                    <input type="text" id="t5_employer" class="neu-input" oninput="calc5()" placeholder="輸入公司全名">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">1. 平均人數</label>
+                    <input type="number" id="t5_avg" class="neu-input" oninput="calc5()" placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">2. 3K5級比率 (%)</label>
+                    <input type="number" id="t5_k35" class="neu-input" oninput="calc5()" placeholder="例如: 20">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">3. 最大 EXTRA 比率 (%)</label>
+                    <input type="number" id="t5_extra" class="neu-input" oninput="calc5()" placeholder="例如: 15">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">4. 勞動部廢止名額</label>
+                    <input type="number" id="t5_revoked" class="neu-input" value="0" oninput="calc5()">
+                </div>
+
+                <div class="md:col-span-2 neu-pressed p-8 my-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <label class="form-label text-blue-600">5. 未重招有效名額 (A/D值用)<br><span class="text-gray-500 font-bold text-xs">※ 提高5%算扣項者</span></label>
+                            <input type="number" id="t5_unrec_a" class="neu-input" value="0" oninput="calc5()">
+                        </div>
+                        <div>
+                            <label class="form-label text-amber-600">6. 未重招有效名額 (B值用)<br><span class="text-gray-500 font-bold text-xs">※ 提高5%不算扣項者</span></label>
+                            <input type="number" id="t5_unrec_b" class="neu-input" value="0" oninput="calc5()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">7. 白領人數</label>
+                    <input type="number" id="t5_white" class="neu-input" value="0" oninput="calc5()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">8. 外國技術人力</label>
+                    <input type="number" id="t5_tech" class="neu-input" value="0" oninput="calc5()">
+                </div>
+            </div>
+        </div>
+        <div id="res_t5" class="hidden result-panel neu-pressed mx-6 mb-6">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+                <h2 class="text-2xl font-black text-gray-800">核算結果</h2>
+                <button onclick="dl5()" class="btn-action">匯出分析報表</button>
+            </div>
+            <div class="stat-grid">
+                <div class="neu-flat stat-card"><div class="stat-label">A 值</div><div id="t5_val_a" class="stat-value">0</div></div>
+                <div class="neu-flat stat-card"><div class="stat-label">B 絕對值</div><div id="t5_val_b" class="stat-value">0</div></div>
+                <div class="neu-flat stat-card"><div class="stat-label">C (A-B)</div><div id="t5_val_c" class="stat-value text-blue-600">0</div></div>
+                <div class="neu-flat stat-card"><div class="stat-label">D (總量)</div><div id="t5_val_d" class="stat-value text-blue-600">0</div></div>
+            </div>
+            <div class="neu-pressed final-box">
+                <div id="t5_final" class="final-number">0<span class="final-unit">人</span></div>
+                <div id="t5_msg" class="final-msg">等待參數輸入...</div>
+            </div>
+        </div>
+
+        <!-- Tab 2: 製造業加薪案 -->
+        <div id="content-tabWage" class="tab-content hidden p-6 md:p-10">
+            <div class="neu-pressed neu-alert">
+                <div class="alert-title">加薪案核算指引</div>
+                <div class="alert-body">
+                    僅限製造業適用，核函後 2 個月內需替最低工資本勞執行加薪作業。<br>
+                    <span class="alert-highlight">※ 需留意逃跑比例過高會扣除名額及減班工時。</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">雇主名稱 <span class="optional">(選填)</span></label>
+                <input type="text" id="tw_employer" class="neu-input" oninput="calcW()" placeholder="輸入公司全名">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                <div class="form-group"><label class="form-label">平均人數</label><input type="number" id="tw_avg" class="neu-input" oninput="calcW()"></div>
+                <div class="form-group"><label class="form-label">未重招人數</label><input type="number" id="tw_unrec" class="neu-input" value="0" oninput="calcW()"></div>
+                <div class="form-group"><label class="form-label">未重招之加薪人數</label><input type="number" id="tw_unrec_wage" class="neu-input" value="0" oninput="calcW()"></div>
+                <div class="form-group"><label class="form-label">廢聘人數</label><input type="number" id="tw_term" class="neu-input" value="0" oninput="calcW()"></div>
+                <div class="form-group"><label class="form-label">白領人數</label><input type="number" id="tw_white" class="neu-input" value="0" oninput="calcW()"></div>
+                <div class="form-group"><label class="form-label">外國技術人力</label><input type="number" id="tw_tech" class="neu-input" value="0" oninput="calcW()"></div>
+            </div>
+        </div>
+        <div id="res_tw" class="hidden result-panel neu-pressed mx-6 mb-6">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-2xl font-black text-gray-800">加薪案限額分析</h2>
+                <button onclick="dlW()" class="btn-action">匯出報表</button>
+            </div>
+            <div class="mb-8">
+                <div class="neu-flat detail-row"><span class="detail-label">a. 加薪增額 10% 試算</span><span id="tw_val_a" class="detail-value">0</span></div>
+                <div class="neu-flat detail-row"><span class="detail-label">b. 移工上限 45% 試算</span><span id="tw_val_b" class="detail-value">0</span></div>
+                <div class="neu-flat detail-row"><span class="detail-label">c. 外國人上限 50% 試算</span><span id="tw_val_c" class="detail-value">0</span></div>
+            </div>
+            <div class="neu-pressed final-box">
+                <div class="text-lg text-gray-500 mb-2 font-black tracking-wider">核定建議人數</div>
+                <div id="tw_final" class="final-number">0<span class="final-unit">人</span></div>
+            </div>
+        </div>
+
+        <!-- Tab 3: 製造業初招函 -->
+        <div id="content-tabFirst" class="tab-content hidden p-6 md:p-10">
+            <div class="neu-pressed neu-alert">
+                <div class="alert-title text-blue-600">初招函試算須知</div>
+                <div class="alert-body">
+                    1. 承接提高5%即便未重招也不算初招的扣項；外國技術人力視為本勞。<br>
+                    2. 外加案比率最高上限 40% (例如：產發署等級A+為35%，外加就安費最多僅能再加5%)。<br>
+                    <span class="alert-highlight">3. ※ 需留意逃跑比例過高會扣除名額及減班工時。</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">雇主名稱 <span class="optional">(選填)</span></label>
+                <input type="text" id="tf_employer" class="neu-input" oninput="calcFirst()" placeholder="輸入公司全名">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                <div class="form-group"><label class="form-label">內框平均勞保人數 <span class="optional">(本勞+正常移工+外國技術)</span></label><input type="number" id="tf_innerAvg" class="neu-input" step="0.01" min="0" oninput="calcFirst()"></div>
+                <div class="form-group"><label class="form-label">外框平均勞保人數 <span class="optional">(總勞保人數)</span></label><input type="number" id="tf_outerAvg" class="neu-input" step="0.01" min="0" oninput="calcFirst()"></div>
+                <div class="form-group"><label class="form-label">3K5級比率 (%)</label><input type="number" id="tf_ratio" class="neu-input" step="0.1" min="0" oninput="calcFirst()"></div>
+                <div class="form-group"><label class="form-label">內框之未重招有效人數 <span class="optional">(正常名額移工)</span></label><input type="number" id="tf_innerNotRenewed" class="neu-input" min="0" value="0" oninput="calcFirst()"></div>
+                <div class="form-group"><label class="form-label">外框之未重招有效人數</label><input type="number" id="tf_outerNotRenewed" class="neu-input" min="0" value="0" oninput="calcFirst()"></div>
+                <div class="form-group"><label class="form-label">廢聘人數</label><input type="number" id="tf_discarded" class="neu-input" min="0" value="0" oninput="calcFirst()"></div>
+            </div>
+        </div>
+        <div id="res_tf" class="hidden result-panel neu-pressed mx-6 mb-6">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-2xl font-black text-gray-800">級距試算結果</h2>
+                <button onclick="dlFirst()" class="btn-action">匯出報表</button>
+            </div>
+            <div id="tf_results"></div>
+        </div>
+
+        <!-- Tab 4: 外國技術人力 -->
+        <div id="content-tabTech" class="tab-content hidden p-6 md:p-10">
+            <div class="neu-pressed neu-alert">
+                <div class="alert-title">公式說明</div>
+                <div class="alert-body">
+                    A值 ＝ (平均人數 × 產發署函級別) － (外國技術人力 ＋ 廢聘人數)<br>
+                    B值 ＝ (平均人數 × 50%) － [外國技術人力 ＋ 廢聘人數 ＋ 第二類外國人未重招有效名額 ＋ 白領]<br>
+                    <strong>可申請名額 ＝ A、B 取小值。小數點後第一位大於零則條件進位，第二位以下四捨五入。</strong>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">雇主名稱 <span class="optional">(選填)</span></label>
+                <input type="text" id="tTech_employer" class="neu-input" oninput="calcTech()" placeholder="輸入公司全名">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                <div class="form-group"><label class="form-label text-blue-600">平均人數 *</label><input type="number" id="tTech_avg" class="neu-input" oninput="calcTech()" min="0" step="0.01"></div>
+                <div class="form-group"><label class="form-label text-blue-600">產發署函級別 (%) *</label><input type="number" id="tTech_level" class="neu-input" oninput="calcTech()" min="0" max="100" step="0.01"></div>
+                <div class="form-group"><label class="form-label">外國技術人力人數 *</label><input type="number" id="tTech_foreign" class="neu-input" value="0" oninput="calcTech()" min="0"></div>
+                <div class="form-group"><label class="form-label">廢聘人數 *</label><input type="number" id="tTech_dismissed" class="neu-input" value="0" oninput="calcTech()" min="0"></div>
+                <div class="form-group"><label class="form-label">第二類外國人未重招有效名額</label><input type="number" id="tTech_type2" class="neu-input" value="0" oninput="calcTech()" min="0"></div>
+                <div class="form-group"><label class="form-label">白領人數</label><input type="number" id="tTech_whitecollar" class="neu-input" value="0" oninput="calcTech()" min="0"></div>
+            </div>
+        </div>
+        <div id="res_tTech" class="hidden result-panel neu-pressed mx-6 mb-6">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-2xl font-black text-gray-800">技術人力核算</h2>
+                <button onclick="dlTech()" class="btn-action">匯出報表</button>
+            </div>
+            <div class="mb-6">
+                <div class="neu-flat detail-row">
+                    <span class="detail-label">A 值 <span id="tTech_aFormula" class="ml-4 text-xs text-gray-500 font-mono neu-pressed px-3 py-1.5 rounded-lg"></span></span>
+                    <span id="tTech_val_a" class="detail-value">0</span>
+                </div>
+                <div class="neu-flat detail-row">
+                    <span class="detail-label">B 值 <span id="tTech_bFormula" class="ml-4 text-xs text-gray-500 font-mono neu-pressed px-3 py-1.5 rounded-lg"></span></span>
+                    <span id="tTech_val_b" class="detail-value">0</span>
+                </div>
+            </div>
+            <div class="neu-pressed final-box">
+                <div class="text-lg text-gray-500 mb-2 font-black tracking-wider">可申請限額（取 A、B 較小值）</div>
+                <div id="tTech_final" class="final-number">0<span class="final-unit">人</span></div>
+                <div id="tTech_resultNote" class="final-msg"></div>
+            </div>
+        </div>
+
+        <!-- Tab 5: 勞保人數查核 -->
+        <div id="content-tabLabor" class="tab-content hidden p-6 md:p-10">
+            <div class="form-group mb-10">
+                <label class="form-label">受查核雇主 <span class="optional">(選填)</span></label>
+                <input type="text" id="tl_employer" class="neu-input" oninput="calcL()" placeholder="輸入公司全名">
+            </div>
+
+            <div class="mb-10">
+                <div class="step-badge">Step 1. 費率設定</div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 neu-pressed p-8">
+                    <div class="form-group mb-0"><label class="form-label">3K5級比率</label><input type="number" id="l_r3k5" class="neu-input" value="0" step="0.01" oninput="calcL()"></div>
+                    <div class="form-group mb-0"><label class="form-label">EXTRA 比率</label><input type="number" id="l_rExt" class="neu-input" value="0" step="0.01" oninput="calcL()"></div>
+                    <div class="form-group mb-0"><label class="form-label">加薪案比率</label><input type="number" id="l_rSal" class="neu-input" value="0" step="0.01" oninput="calcL()"></div>
+                    <div class="form-group mb-0"><label class="form-label text-rose-600">合併上限</label><input type="text" id="l_rTotal" class="neu-input text-rose-600 font-black" readonly value="0%"></div>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <div class="step-badge">Step 2. 投保人數</div>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-8 neu-flat p-8">
+                    <div class="form-group mb-0"><label class="form-label">本國勞工</label><input type="number" id="l_local" class="neu-input" value="0" oninput="calcL()"></div>
+                    <div class="form-group mb-0"><label class="form-label">外國技術人力</label><input type="number" id="l_tech" class="neu-input" value="0" oninput="calcL()"></div>
+                    <div class="form-group mb-0"><label class="form-label">正常名額移工</label><input type="number" id="l_reg" class="neu-input" value="0" oninput="calcL()"></div>
+                    <div class="form-group mb-0"><label class="form-label">增額 (EXTRA)</label><input type="number" id="l_extra" class="neu-input" value="0" oninput="calcL()"></div>
+                    <div class="form-group mb-0"><label class="form-label">國內5%增額</label><input type="number" id="l_dom5" class="neu-input" value="0" oninput="calcL()"></div>
+                    <div class="form-group mb-0"><label class="form-label">加薪案移工</label><input type="number" id="l_salM" class="neu-input" value="0" oninput="calcL()"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 mt-12">
+                <div id="l_boxInner" class="neu-flat audit-card">
+                    <div class="form-label text-lg">內框稽核 (3K5比率)</div>
+                    <div id="l_diffInner" class="audit-value">0.00</div>
+                    <div id="l_statInner" class="status-pill pass">法規合格</div>
+                </div>
+                <div id="l_boxOuter" class="neu-flat audit-card">
+                    <div class="form-label text-lg">外框稽核 (合併上限)</div>
+                    <div id="l_diffOuter" class="audit-value">0.00</div>
+                    <div id="l_statOuter" class="status-pill pass">法規合格</div>
+                </div>
+            </div>
+            
+            <div class="mt-12 text-center">
+                <button onclick="dlL()" class="btn-action">匯出稽核報告</button>
+            </div>
+        </div>
+
+    </div>
+    
+    <div class="footer">
+        © 2026 人事系統整合方案 | Neumorphism Soft UI | 勞動部精準演算
+    </div>
+</div>
+
+<script>
+    const titles = {
+        tab5: '國內提高承接 5% 模組',
+        tabWage: '製造業加薪案專用核算',
+        tabFirst: '製造業初招函預估系統',
+        tabTech: '外國技術人力資格檢驗',
+        tabLabor: '企業勞保人數合規稽核'
+    };
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+        document.getElementById('content-' + tabId).classList.remove('hidden');
+        
+        document.getElementById('header-subtitle').innerText = titles[tabId];
+
+        ['tab5', 'tabWage', 'tabFirst', 'tabTech', 'tabLabor'].forEach(t => {
+            const btn = document.getElementById('btn-' + t);
+            if (tabId === t) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+
+    let r5 = {}, rw = {}, rl = {}, rFirst = {}, rTech = {};
+
+    function saveFile(filename, content) {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+    }
+
+    function formatDisplay(num) {
+        if (num === undefined || num === null || isNaN(num)) return "0";
+        return Number.parseFloat(num.toFixed(5)).toString();
+    }
+
+    function molRound(val) {
+        if (val <= 0) return 0;
+        let str = val.toFixed(12);
+        str = str.replace(/0+$/, '');
+        if (str.endsWith('.')) return parseInt(str.slice(0, -1), 10);
+        let parts = str.split('.');
+        let intPart = parseInt(parts[0], 10);
+        let digits = parts[1].split('').map(Number);
+        
+        if (digits.length === 1) return digits[0] > 0 ? intPart + 1 : intPart;
+
+        for (let i = digits.length - 1; i >= 1; i--) {
+            if (digits[i] >= 5) digits[i - 1] += 1;
+            let j = i - 1;
+            while (j >= 0 && digits[j] >= 10) {
+                digits[j] -= 10;
+                if (j - 1 >= 0) digits[j - 1] += 1;
+                else intPart += 1;
+                j--;
+            }
+        }
+        if (digits[0] > 0) intPart += 1;
+        return intPart;
+    }
+
+    // === 1. 國內提高承接 5% ===
+    function calc5() {
+        const avg = parseFloat(document.getElementById('t5_avg').value) || 0;
+        const emp = document.getElementById('t5_employer').value || "未註明";
+        if (document.getElementById('t5_avg').value === "" && emp === "") { document.getElementById('res_t5').classList.add('hidden'); return; }
+
+        const k35 = parseFloat(document.getElementById('t5_k35').value) || 0;
+        const ext = parseFloat(document.getElementById('t5_extra').value) || 0;
+        const rev = parseFloat(document.getElementById('t5_revoked').value) || 0;
+        const ua = parseFloat(document.getElementById('t5_unrec_a').value) || 0;
+        const ub = parseFloat(document.getElementById('t5_unrec_b').value) || 0;
+        const wh = parseFloat(document.getElementById('t5_white').value) || 0;
+        const te = parseFloat(document.getElementById('t5_tech').value) || 0;
+
+        const totalRate = k35 + ext + 5;
+        const a = (avg * (totalRate/100)) - (ua + rev);
+        const b_calc = (avg * (k35 + ext)/100) - (ub + rev);
+        const b_abs = Math.abs(b_calc);
+        const c = a - b_abs;
+        const d = (avg * 0.5) - (ua + rev + wh + te);
+
+        document.getElementById('t5_val_a').innerText = formatDisplay(a);
+        document.getElementById('t5_val_b').innerText = formatDisplay(b_abs);
+        document.getElementById('t5_val_c').innerText = formatDisplay(c);
+        document.getElementById('t5_val_d').innerText = formatDisplay(d);
+
+        let final = 0, msg = "";
+        if (avg <= 0) { final = 0; msg = "<span style='color:var(--text-muted);'>系統待命中...</span>"; }
+        else if (totalRate > 40) { final = 0; msg = `<span style='color:var(--accent-rose);'>🛑 總比率 ${totalRate}% 超限 (最高40%)</span>`; }
+        else if (a < 0) { final = 0; msg = "<span style='color:var(--accent-rose);'>⚠️ A值小於0，不予核配</span>"; }
+        else {
+            const minVal = Math.min(c, d);
+            final = minVal > 0 ? molRound(minVal) : 0;
+            msg = final > 0 ? "<span style='color:var(--accent-emerald);'>條件符合，資格達成</span>" : "<span style='color:var(--accent-amber);'>資格未達標 (小於1人)</span>";
+        }
+        document.getElementById('t5_final').innerHTML = final + '<span class="final-unit">人</span>';
+        document.getElementById('t5_msg').innerHTML = msg;
+        document.getElementById('res_t5').classList.remove('hidden');
+        r5 = { emp, avg, k35, ext, rev, ua, ub, wh, te, a, b_abs, c, d, final, totalRate, time: new Date().toLocaleString() };
+    }
+
+    function dl5() {
+        let txt = `人事核算系統 - 國內提高承接 5% 報表\n=========================================\n受評單位：${r5.emp}\n產出時間：${r5.time}\n\n[參數設定]\n`;
+        txt += `● 平均人數：${r5.avg}\n● 3K5比率：${r5.k35}%\n● EXTRA比率：${r5.ext}%\n● 總計比率(含提高5%)：${r5.totalRate}%\n● 廢止名額：${r5.rev}\n● 未重招(A/D用)：${r5.ua}\n● 未重招(B值用)：${r5.ub}\n● 白領/技術人力：${r5.wh}/${r5.te}\n\n`;
+        txt += `[系統運算軌跡]\n`;
+        txt += `1. A值 = (${r5.avg} * ${r5.totalRate/100}) - (${r5.ua} + ${r5.rev}) = ${formatDisplay(r5.a)}\n`;
+        txt += `2. B絕對值 = |(${r5.avg} * ${(r5.k35+r5.ext)/100}) - (${r5.ub} + ${r5.rev})| = ${formatDisplay(r5.b_abs)}\n`;
+        txt += `3. C值 (增量) = A值 - B絕對值 = ${formatDisplay(r5.a)} - ${formatDisplay(r5.b_abs)} = ${formatDisplay(r5.c)}\n`;
+        txt += `4. D值 (總量上限) = (${r5.avg} * 0.5) - (${r5.ua} + ${r5.rev} + ${r5.wh} + ${r5.te}) = ${formatDisplay(r5.d)}\n\n`;
+        txt += `★ 最終核准建議：${r5.final} 人\n\n@人事核算系統`;
+        saveFile(`5%承接核算_${r5.emp}.txt`, txt);
+    }
+
+    // === 2. 製造業加薪案 ===
+    function calcW() {
+        const avg = parseFloat(document.getElementById('tw_avg').value) || 0;
+        const emp = document.getElementById('tw_employer').value || "未註明";
+        if (document.getElementById('tw_avg').value === "" && emp === "") { document.getElementById('res_tw').classList.add('hidden'); return; }
+
+        const un = parseFloat(document.getElementById('tw_unrec').value) || 0;
+        const un_w = parseFloat(document.getElementById('tw_unrec_wage').value) || 0;
+        const tr = parseFloat(document.getElementById('tw_term').value) || 0;
+        const wh = parseFloat(document.getElementById('tw_white').value) || 0;
+        const te = parseFloat(document.getElementById('tw_tech').value) || 0;
+
+        const a = (avg * 0.1) - un_w - tr;
+        const b = (avg * 0.45) - un - tr;
+        const c = (avg * 0.5) - (un + wh + te + tr);
+
+        document.getElementById('tw_val_a').innerText = formatDisplay(a);
+        document.getElementById('tw_val_b').innerText = formatDisplay(b);
+        document.getElementById('tw_val_c').innerText = formatDisplay(c);
+        
+        const final = molRound(Math.max(0, Math.min(a, b, c)));
+        document.getElementById('tw_final').innerHTML = final + '<span class="final-unit">人</span>';
+        document.getElementById('res_tw').classList.remove('hidden');
+        rw = { emp, avg, un, un_w, tr, wh, te, a, b, c, final, time: new Date().toLocaleString() };
+    }
+
+    function dlW() {
+        let txt = `人事核算系統 - 製造業加薪案限額\n=========================================\n受評單位：${rw.emp}\n產出時間：${rw.time}\n\n[系統運算軌跡]\n`;
+        txt += `a. 加薪增額10%：(${rw.avg} * 0.1) - ${rw.un_w} - ${rw.tr} = ${formatDisplay(rw.a)}\n`;
+        txt += `b. 移工上限45%：(${rw.avg} * 0.45) - ${rw.un} - ${rw.tr} = ${formatDisplay(rw.b)}\n`;
+        txt += `c. 外國人上限50%：(${rw.avg} * 0.5) - (${rw.un} + ${rw.tr} + ${rw.wh} + ${rw.te}) = ${formatDisplay(rw.c)}\n\n`;
+        txt += `★ 最終核准建議：${rw.final} 人\n\n@人事核算系統`;
+        saveFile(`加薪案核算_${rw.emp}.txt`, txt);
+    }
+
+    // === 3. 製造業初招函 ===
+    function isWithinCap(baseRatio, extraRatio) { return Math.round((baseRatio + extraRatio) * 100) / 100 <= 0.40; }
+
+    function calcFirst() {
+        document.getElementById('res_tf').classList.remove('hidden');
+        let innerAvg = parseFloat(document.getElementById('tf_innerAvg').value) || 0;
+        let outerAvg = parseFloat(document.getElementById('tf_outerAvg').value) || 0;
+        let emp = document.getElementById('tf_employer').value || "未註明";
+        let ratio = parseFloat(document.getElementById('tf_ratio').value) / 100 || 0;
+        let innerNotRenewed = parseFloat(document.getElementById('tf_innerNotRenewed').value) || 0;
+        let outerNotRenewed = parseFloat(document.getElementById('tf_outerNotRenewed').value) || 0;
+        let discarded = parseFloat(document.getElementById('tf_discarded').value) || 0;
+
+        let htmlContent = "";
+        let txtContent = `人事核算系統 - 製造業初招函預估\n=========================================\n受評單位：${emp}\n產出時間：${new Date().toLocaleString()}\n\n[級距核算詳情]\n`;
+
+        let normBase = innerAvg * ratio; let normSub = innerNotRenewed + discarded;
+        let normRaw = normBase - normSub; let qNorm = molRound(normRaw);
+
+        htmlContent += `<div class="neu-flat p-8 mb-6">
+            <strong class="text-blue-600 text-xl font-black">正常名額 (就安費 2,000 元)</strong><br>
+            <span class="text-gray-500 font-bold text-sm mt-3 block">公式：內框平均勞保人數 ｘ (3K5級比率) － (內框之未重招有效人數 ＋ 廢聘人數)</span>
+            <span class="neu-pressed font-mono text-blue-500 font-bold text-sm p-3 rounded-xl mt-4 block">(${formatDisplay(innerAvg)} * ${formatDisplay(ratio)}) - (${formatDisplay(innerNotRenewed)} + ${formatDisplay(discarded)}) = ${formatDisplay(normRaw)}</span>
+            <div class="mt-6 text-gray-700 font-black text-lg">系統核定： <span class="text-3xl font-black text-blue-600">${qNorm}</span> 名</div></div>`;
+        txtContent += `[正常名額 - 就安費 2,000 元]\n公式：(${formatDisplay(innerAvg)} * ${formatDisplay(ratio)}) - (${formatDisplay(innerNotRenewed)} + ${formatDisplay(discarded)}) = ${formatDisplay(normRaw)}\n★ 核准額度：${qNorm} 名\n\n`;
+
+        let baseSubArr = [];
+        if (outerNotRenewed > 0) baseSubArr.push(outerNotRenewed);
+        if (discarded > 0) baseSubArr.push(discarded);
+
+        const extraLevels = [
+            { pct: 0.05, label: '5%',  feeLabel: '就安費 5,000 元' },
+            { pct: 0.10, label: '10%', feeLabel: '就安費 7,000 元' },
+            { pct: 0.15, label: '15%', feeLabel: '就安費 9,000 元' },
+            { pct: 0.20, label: '20%', feeLabel: '就安費 11,000 元' }
+        ];
+
+        let cumulativeArr = [...baseSubArr, qNorm];
+
+        for (let i = 0; i < extraLevels.length; i++) {
+            const { pct, label, feeLabel } = extraLevels[i];
+            const subSum = cumulativeArr.reduce((a, b) => a + b, 0);
+            let qCurr = 0;
+
+            if (isWithinCap(ratio, pct)) {
+                let base = outerAvg * (ratio + pct);
+                let raw = base - subSum;
+                qCurr = molRound(raw);
+                htmlContent += `<div class="neu-flat p-8 mb-6">
+                    <strong class="text-gray-800 text-xl font-black">外加 ${feeLabel} (${label})</strong><br>
+                    <span class="text-gray-500 font-bold text-sm mt-3 block">公式：外框平均勞保人數 ｘ (3K5級比率＋${label}外加比率) － (外框之未重招有效人數＋廢聘人數＋前項累計核定)</span>
+                    <span class="neu-pressed font-mono text-gray-600 font-bold text-sm p-3 rounded-xl mt-4 block">(${formatDisplay(outerAvg)} * ${formatDisplay(ratio + pct)}) - (${cumulativeArr.join('+')}) = ${formatDisplay(raw)}</span>
+                    <div class="mt-6 text-gray-700 font-black text-lg">系統核定： <span class="text-3xl font-black text-gray-800">${qCurr}</span> 名</div></div>`;
+                txtContent += `[外加 ${label} - ${feeLabel}]\n公式：(${formatDisplay(outerAvg)} * ${formatDisplay(ratio + pct)}) - (${cumulativeArr.join('+')}) = ${formatDisplay(raw)}\n★ 核准額度：${qCurr} 名\n\n`;
+            } else {
+                htmlContent += `<div class="neu-pressed p-8 mb-6 text-gray-400">
+                    <strong class="text-gray-500 font-black text-lg">🚫 條件不符：外加 ${feeLabel} (${label})</strong><br>
+                    <span class="text-sm mt-2 block">※ 3K5比率(${formatDisplay(ratio)}) + ${label}外加 已超過法定 40% 上限。</span></div>`;
+                txtContent += `[外加 ${label} - ${feeLabel}]\n※ 已超過法定40%上限，不適用。\n\n`;
+            }
+            cumulativeArr.push(qCurr);
+        }
+        document.getElementById('tf_results').innerHTML = htmlContent;
+        rFirst = { emp, reportTxt: txtContent };
+    }
+
+    function dlFirst() { saveFile(`初招函預估_${rFirst.emp}.txt`, rFirst.reportTxt + `@人事核算系統`); }
+
+    // === 4. 外國技術人力 ===
+    function calcTech() {
+        const avgStr = document.getElementById('tTech_avg').value;
+        const levelStr = document.getElementById('tTech_level').value;
+        const emp = document.getElementById('tTech_employer').value || "未註明";
+
+        if (avgStr === '' || levelStr === '') { document.getElementById('res_tTech').classList.add('hidden'); return; }
+
+        const avg = parseFloat(avgStr); const levelRaw = parseFloat(levelStr); const level = levelRaw / 100;
+        const foreign = parseFloat(document.getElementById('tTech_foreign').value) || 0;
+        const dismissed = parseFloat(document.getElementById('tTech_dismissed').value) || 0;
+        const type2 = parseFloat(document.getElementById('tTech_type2').value) || 0;
+        const whitecollar = parseFloat(document.getElementById('tTech_whitecollar').value) || 0;
+
+        if (isNaN(avg) || isNaN(levelRaw)) return;
+        const rawA = (avg * level) - (foreign + dismissed);
+        const rawB = (avg * 0.5) - (foreign + dismissed + type2 + whitecollar);
+        const finalVal = Math.min(rawA, rawB);
+        const finalDisplay = finalVal <= 0 ? 0 : molRound(finalVal);
+
+        document.getElementById('tTech_val_a').textContent = formatDisplay(rawA);
+        document.getElementById('tTech_aFormula').textContent = `(${avg} × ${levelRaw}%) − (${foreign} + ${dismissed})`;
+        document.getElementById('tTech_val_b').textContent = formatDisplay(rawB);
+        document.getElementById('tTech_bFormula').textContent = `(${avg} × 50%) − (${foreign} + ${dismissed} + ${type2} + ${whitecollar})`;
+
+        document.getElementById('tTech_final').innerHTML = `${finalDisplay}<span class="final-unit">人</span>`;
+        document.getElementById('tTech_resultNote').textContent = finalVal < 0 ? '計算結果為負數，實際名額為 0' : `已取 A/B 較小值 (${formatDisplay(finalVal)}) 進行核算`;
+        
+        document.getElementById('res_tTech').classList.remove('hidden');
+        rTech = { emp, avg, levelRaw, foreign, dismissed, type2, whitecollar, rawA, rawB, finalDisplay, time: new Date().toLocaleString() };
+    }
+
+    function dlTech() {
+        let txt = `人事核算系統 - 外國技術人力預估\n=========================================\n受評單位：${rTech.emp}\n產出時間：${rTech.time}\n\n[參數設定]\n`;
+        txt += `● 平均人數：${rTech.avg}\n● 產發署級別：${rTech.levelRaw}%\n● 外國技術人力：${rTech.foreign}\n● 廢聘人數：${rTech.dismissed}\n● 未重招名額：${rTech.type2}\n● 白領人數：${rTech.whitecollar}\n\n`;
+        txt += `[系統運算軌跡]\n`;
+        txt += `A值 = (${rTech.avg} * ${rTech.levelRaw}%) - (${rTech.foreign} + ${rTech.dismissed}) = ${formatDisplay(rTech.rawA)}\n`;
+        txt += `B值 = (${rTech.avg} * 50%) - (${rTech.foreign} + ${rTech.dismissed} + ${rTech.type2} + ${rTech.whitecollar}) = ${formatDisplay(rTech.rawB)}\n\n`;
+        txt += `★ 最終核准建議：${rTech.finalDisplay} 人 (已取A/B小值並套用法定進位)\n\n@人事核算系統`;
+        saveFile(`技術人力核准_${rTech.emp}.txt`, txt);
+    }
+
+    // === 5. 勞保人數查核 ===
+    function calcL() {
+        const emp = document.getElementById('tl_employer').value || "未註明";
+        const d = {
+            r3k5: parseFloat(document.getElementById('l_r3k5').value) || 0,
+            rExt: parseFloat(document.getElementById('l_rExt').value) || 0,
+            rSal: parseFloat(document.getElementById('l_rSal').value) || 0,
+            local: parseFloat(document.getElementById('l_local').value) || 0,
+            tech: parseFloat(document.getElementById('l_tech').value) || 0,
+            reg: parseFloat(document.getElementById('l_reg').value) || 0,
+            extra: parseFloat(document.getElementById('l_extra').value) || 0,
+            dom5: parseFloat(document.getElementById('l_dom5').value) || 0,
+            salM: parseFloat(document.getElementById('l_salM').value) || 0
+        };
+        let totalRate = Math.min(45, (d.r3k5 + d.rExt + d.rSal));
+        document.getElementById('l_rTotal').value = totalRate + "%";
+
+        const innerBase = d.local + d.tech + d.reg;
+        const innerQuota = innerBase * (d.r3k5 / 100);
+        const innerDiff = d.reg - innerQuota;
+
+        const outerBase = d.local + d.tech + d.reg + d.extra + d.dom5 + d.salM;
+        const outerQuota = outerBase * (totalRate / 100);
+        const outerDiff = (d.reg + d.extra + d.salM) - outerQuota;
+
+        updateLaborUI('Inner', innerDiff);
+        updateLaborUI('Outer', outerDiff);
+        rl = { ...d, totalRate, innerDiff, outerDiff, emp, time: new Date().toLocaleString() };
+    }
+
+    function updateLaborUI(prefix, val) {
+        const diffEl = document.getElementById('l_diff' + prefix);
+        const statEl = document.getElementById('l_stat' + prefix);
+        const boxEl = document.getElementById('l_box' + prefix);
+        diffEl.innerText = formatDisplay(val);
+        if (val > 1) {
+            statEl.innerText = "超標異常"; 
+            statEl.className = "status-pill fail";
+        } else {
+            statEl.innerText = "法規合格"; 
+            statEl.className = "status-pill pass";
+        }
+    }
+
+    function dlL() {
+        let txt = `人事核算系統 - 企業勞保人數稽核\n=========================================\n受評單位：${rl.emp}\n產出時間：${rl.time}\n\n[稽核運算軌跡]\n`;
+        txt += `1. 內框稽核：${rl.reg} - (${rl.local} + ${rl.tech} + ${rl.reg}) * ${rl.r3k5/100} = ${formatDisplay(rl.innerDiff)}\n`;
+        txt += `2. 外框稽核：(${rl.reg}+${rl.extra}+${rl.salM}) - (總保人數) * ${rl.totalRate/100} = ${formatDisplay(rl.outerDiff)}\n\n`;
+        txt += `● 內框檢驗結果：${rl.innerDiff > 1 ? '超標異常' : '法規合格'}\n`;
+        txt += `● 外框檢驗結果：${rl.outerDiff > 1 ? '超標異常' : '法規合格'}\n\n@人事核算系統`;
+        saveFile(`勞保稽核_${rl.emp}.txt`, txt);
+    }
+
+    // 初始載入
+    switchTab('tab5');
+</script>
+</body>
+</html>
